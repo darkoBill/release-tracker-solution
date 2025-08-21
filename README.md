@@ -2,22 +2,7 @@
 
 Backend service for managing software release lifecycle tracking built with Spring Boot 3.3.x and Java 21.
 
-## Requirements Covered
-
-- RESTful API with CRUD operations for release management
-- PostgreSQL 16 with Liquibase migrations
-- Validation with Jakarta Bean Validation
-- RFC-7807 compliant error responses
-- Paginated and filtered queries with Spring Data JPA Specifications
-- MapStruct for DTO mapping
-- Swagger/OpenAPI documentation
-- Docker and Docker Compose setup
-- Unit tests with JUnit 5, Mockito, and AssertJ
-- Integration tests with Testcontainers
-- Spring Boot Actuator for observability
-- Virtual threads for concurrency
-
-## 🚀 Quick Start
+## Quick Start
 
 **For Code Reviewers - Get Running in 30 seconds:**
 ```bash
@@ -29,7 +14,7 @@ Backend service for managing software release lifecycle tracking built with Spri
 ./scripts/start-docker.sh
 ```
 
-📖 **[Complete Startup Guide](STARTUP_GUIDE.md)** - Detailed instructions for all setup options
+**[Complete Startup Guide](STARTUP_GUIDE.md)** - Detailed instructions for all setup options
 
 ### Prerequisites
 - Java 21 (OpenJDK recommended)
@@ -175,28 +160,13 @@ For applications requiring sub-10ms pause times, override with:
 JAVA_TOOL_OPTIONS="-XX:+UseContainerSupport -XX:+UnlockExperimentalVMOptions -XX:+UseZGC -XX:MaxRAMPercentage=75"
 ```
 
-### 12-Factor App Implementation
-
-**I. Codebase**: Single repository, multiple deployments via environment config
-**II. Dependencies**: All dependencies pinned in build.gradle.kts (no dynamic versions)
-**III. Config**: Database URL, credentials, ports externalized via environment variables
-**IV. Backing Services**: PostgreSQL configured via `DATABASE_URL` - swappable without code changes
-**V. Build/Release/Run**: Docker image built once, configured at runtime via environment
-**VI. Processes**: Stateless application, no local file storage, session state in database
-**VII. Port Binding**: Self-contained HTTP server on configurable `PORT`
-**VIII. Concurrency**: Scale via container replication (virtual threads handle internal concurrency)
-**IX. Disposability**: Graceful shutdown with `server.shutdown=graceful` and 30s timeout
-**X. Dev/Prod Parity**: Same PostgreSQL 16 across all environments, Testcontainers ensures consistency
-**XI. Logs**: Structured JSON logs to stdout, no log files, platform handles aggregation
-**XII. Admin Processes**: Database migrations and health checks as one-off admin tasks
-
 ### Technical Decisions
 
 **Liquibase**: Database schema changes tracked in version control with rollback support. Ensures consistent schema across all environments.
 
 **Virtual Threads**: Java 21 virtual threads handle high concurrency with minimal memory overhead. Works with blocking I/O operations like JDBC without reactive complexity.
 
-**HikariCP Configuration**: Connection pool tuned for PostgreSQL with 30 connections (typical PostgreSQL limit ~50-100), 2s timeout for fail-fast under load.
+**HikariCP Configuration**: Connection pool tuned for PostgreSQL with 30 connections (typical PostgreSQL limit ~50-100), 2s timeout for fail-fast under load. For high-transaction workloads, PgBouncer connection pooler can be added to multiplex database connections and handle thousands of concurrent database sessions efficiently.
 
 **Response Envelope**: Consistent API structure with data and metadata fields. Enables uniform error handling and pagination without polluting response data.
 

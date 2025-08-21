@@ -2,7 +2,7 @@
 
 This guide provides multiple ways to start the Release Tracker application, designed for code reviewers and developers to get the system running quickly.
 
-## 🚀 Quick Start Options
+##  Quick Start Options
 
 ### Option 1: Automated Local Development (Recommended for Code Review)
 ```bash
@@ -146,7 +146,7 @@ Both scripts provide detailed help:
 ./scripts/start-docker.sh --help
 ```
 
-## 🔧 Configuration
+##  Configuration
 
 ### Environment Variables
 Key variables that can be customized:
@@ -175,7 +175,7 @@ APP_PORT="8080"         # Change application port
 DB_NAME="releases"      # Change database name
 ```
 
-## 📊 Monitoring & Logs
+##  Monitoring & Logs
 
 ### Application Logs
 **Local setup:**
