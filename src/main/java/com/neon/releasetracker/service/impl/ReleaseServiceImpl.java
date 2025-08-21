@@ -14,9 +14,12 @@ import com.neon.releasetracker.repository.specification.ReleaseSpecification;
 import com.neon.releasetracker.service.ReleaseService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +35,7 @@ public class ReleaseServiceImpl implements ReleaseService {
     private final ReleaseMapper releaseMapper;
     
     @Override
+    @Cacheable(value = "releases", key = "#filter.toString() + '_' + #pageable.toString()")
     public Page<ReleaseResponse> findAll(ReleaseFilter filter, Pageable pageable) {
         log.debug("Finding releases with filter: {} and pageable: {}", filter, pageable);
         
@@ -42,6 +46,7 @@ public class ReleaseServiceImpl implements ReleaseService {
     }
     
     @Override
+    @Cacheable(value = "release-by-id", key = "#id")
     public ReleaseResponse findById(UUID id) {
         log.debug("Finding release by id: {}", id);
         
@@ -53,6 +58,8 @@ public class ReleaseServiceImpl implements ReleaseService {
     
     @Override
     @Transactional
+    @CacheEvict(value = {"releases", "release-count"}, allEntries = true)
+    @PreAuthorize("hasRole('USER')")
     public ReleaseResponse create(CreateReleaseRequest request) {
         log.debug("Creating release with name: {}", request.name());
         
@@ -67,6 +74,8 @@ public class ReleaseServiceImpl implements ReleaseService {
     
     @Override
     @Transactional
+    @CacheEvict(value = {"releases", "release-by-id", "release-count"}, allEntries = true)
+    @PreAuthorize("hasRole('USER')")
     public ReleaseResponse update(UUID id, UpdateReleaseRequest request) {
         log.debug("Updating release with id: {}", id);
         
@@ -90,6 +99,8 @@ public class ReleaseServiceImpl implements ReleaseService {
     
     @Override
     @Transactional
+    @CacheEvict(value = {"releases", "release-by-id", "release-count"}, allEntries = true)
+    @PreAuthorize("hasRole('ADMIN')")
     public void deleteById(UUID id) {
         log.debug("Deleting release with id: {}", id);
         
