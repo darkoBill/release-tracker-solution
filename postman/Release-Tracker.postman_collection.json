@@ -1,0 +1,215 @@
+{
+  "info": {
+    "name": "Release Tracker API",
+    "description": "Production-grade Release Tracker system API collection",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "releaseId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/actuator/health",
+          "host": ["{{baseUrl}}"],
+          "path": ["actuator", "health"]
+        }
+      }
+    },
+    {
+      "name": "Create Release",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "    const response = pm.response.json();",
+              "    pm.environment.set('releaseId', response.data.id);",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"name\": \"Release 1.0.0\",\n    \"description\": \"First major release with core features\",\n    \"status\": \"CREATED\",\n    \"releaseDate\": \"2024-12-31\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/releases",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "releases"]
+        }
+      }
+    },
+    {
+      "name": "Get All Releases",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/releases?page=0&size=20&sort=releaseDate,desc",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "releases"],
+          "query": [
+            {
+              "key": "page",
+              "value": "0"
+            },
+            {
+              "key": "size",
+              "value": "20"
+            },
+            {
+              "key": "sort",
+              "value": "releaseDate,desc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Get Releases with Filters",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/releases?status=CREATED&fromDate=2024-01-01&toDate=2024-12-31&q=release",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "releases"],
+          "query": [
+            {
+              "key": "status",
+              "value": "CREATED"
+            },
+            {
+              "key": "fromDate",
+              "value": "2024-01-01"
+            },
+            {
+              "key": "toDate",
+              "value": "2024-12-31"
+            },
+            {
+              "key": "q",
+              "value": "release"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Get Release by ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/releases/{{releaseId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "releases", "{{releaseId}}"]
+        }
+      }
+    },
+    {
+      "name": "Update Release",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"id\": \"{{releaseId}}\",\n    \"name\": \"Release 1.0.0 Updated\",\n    \"description\": \"Updated description with bug fixes\",\n    \"status\": \"IN_DEVELOPMENT\",\n    \"releaseDate\": \"2025-01-15\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/releases/{{releaseId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "releases", "{{releaseId}}"]
+        }
+      }
+    },
+    {
+      "name": "Delete Release",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/releases/{{releaseId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "releases", "{{releaseId}}"]
+        }
+      }
+    },
+    {
+      "name": "Invalid Request - Validation Error",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"name\": \"\",\n    \"status\": null,\n    \"releaseDate\": null\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/releases",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "releases"]
+        }
+      }
+    },
+    {
+      "name": "Swagger UI",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/swagger-ui.html",
+          "host": ["{{baseUrl}}"],
+          "path": ["swagger-ui.html"]
+        },
+        "description": "Open in browser to view interactive API documentation"
+      }
+    },
+    {
+      "name": "Metrics",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/actuator/metrics",
+          "host": ["{{baseUrl}}"],
+          "path": ["actuator", "metrics"]
+        }
+      }
+    }
+  ]
+}
