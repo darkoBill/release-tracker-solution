@@ -1,0 +1,62 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: release-tracker-db
+    environment:
+      POSTGRES_DB: ${DB_NAME:-releases}
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-releases}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - release-tracker-network
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: release-tracker-app
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-docker}
+      PORT: ${PORT:-8080}
+      DATABASE_URL: postgresql://${DB_USERNAME:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_NAME:-releases}
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: ${MANAGEMENT_ENDPOINTS:-health,info,metrics}
+      LOGGING_LEVEL_ROOT: ${LOG_LEVEL:-INFO}
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--XX:+UseContainerSupport -XX:+UseG1GC -XX:InitialRAMPercentage=50 -XX:MinRAMPercentage=50 -XX:MaxRAMPercentage=75 -XX:+AlwaysPreTouch -XX:+UseStringDeduplication -XX:MaxGCPauseMillis=200 -Xlog:gc*,safepoint:file=/tmp/jvm-gc.log:time,uptime,tid,level,tags -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/tmp/heapdump.hprof -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom}
+      SERVER_SHUTDOWN: ${SERVER_SHUTDOWN:-graceful}
+      SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE: ${SHUTDOWN_TIMEOUT:-30s}
+    ports:
+      - "${PORT:-8080}:${PORT:-8080}"
+    volumes:
+      - jvm-logs:/tmp
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - release-tracker-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: ${APP_MEMORY_LIMIT:-1G}
+        reservations:
+          memory: ${APP_MEMORY_RESERVATION:-512M}
+
+volumes:
+  postgres_data:
+    driver: local
+  jvm-logs:
+    driver: local
+
+networks:
+  release-tracker-network:
+    driver: bridge

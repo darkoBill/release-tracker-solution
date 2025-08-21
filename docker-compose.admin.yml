@@ -1,0 +1,51 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: release-tracker-db-admin
+    environment:
+      POSTGRES_DB: ${DB_NAME:-releases}
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_admin_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-releases}"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - release-tracker-admin
+
+  admin-task:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: release-tracker-admin
+    environment:
+      SPRING_PROFILES_ACTIVE: admin
+      DATABASE_URL: postgresql://${DB_USERNAME:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_NAME:-releases}
+      JAVA_TOOL_OPTIONS: "-XX:+UseContainerSupport -XX:+UseG1GC -XX:MaxRAMPercentage=50 -XX:+ExitOnOutOfMemoryError"
+    command: ["java", "-jar", "app.jar", "${ADMIN_TASK:-migrate}"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - release-tracker-admin
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 256M
+
+volumes:
+  postgres_admin_data:
+    driver: local
+
+networks:
+  release-tracker-admin:
+    driver: bridge
