@@ -36,8 +36,9 @@ After startup, verify the application:
 # Health check
 curl http://localhost:8080/actuator/health
 
-# API test
+# API test (with authentication)
 curl -X POST http://localhost:8080/api/releases \
+  -u "user:user" \
   -H "Content-Type: application/json" \
   -d '{"name":"Test Release","status":"CREATED","releaseDate":"2024-12-31"}'
 
@@ -48,10 +49,10 @@ open http://localhost:8080/swagger-ui.html
 ### Testing
 
 ```bash
-# Unit tests (15 tests)
+# Unit tests (26 tests)
 ./gradlew test --tests "*unit*"
 
-# Integration tests with Testcontainers (14 tests)  
+# Integration tests with Testcontainers (29 tests)  
 ./gradlew test --tests "*integration*"
 
 # All tests
@@ -99,9 +100,12 @@ The API uses enum constant names for JSON serialization to ensure machine-readab
 
 ### Example API Calls
 
+**Authentication Required:** All API endpoints require HTTP Basic Authentication.
+
 ```bash
-# Create release
+# Create release (requires USER role)
 curl -X POST http://localhost:8080/api/releases \
+  -u "user:user" \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Release 1.0",
@@ -110,11 +114,12 @@ curl -X POST http://localhost:8080/api/releases \
     "releaseDate": "2024-12-31"
   }'
 
-# Get releases with filters
-curl "http://localhost:8080/api/releases?status=CREATED&fromDate=2024-01-01&toDate=2024-12-31&page=0&size=10"
+# Get releases with filters (requires USER role)
+curl -u "user:user" "http://localhost:8080/api/releases?status=CREATED&fromDate=2024-01-01&toDate=2024-12-31&page=0&size=10"
 
-# Update release
+# Update release (requires USER role)
 curl -X PUT http://localhost:8080/api/releases/{id} \
+  -u "user:user" \
   -H "Content-Type: application/json" \
   -d '{
     "id": "{same-id}",
@@ -124,8 +129,13 @@ curl -X PUT http://localhost:8080/api/releases/{id} \
     "releaseDate": "2025-01-15"
   }'
 
-# Delete release
-curl -X DELETE http://localhost:8080/api/releases/{id}
+# Delete release (requires ADMIN role)
+curl -X DELETE http://localhost:8080/api/releases/{id} \
+  -u "admin:admin"
+
+# Public endpoints (no authentication required)
+curl http://localhost:8080/actuator/health
+curl http://localhost:8080/swagger-ui.html
 ```
 
 ## Architecture & Design Decisions
@@ -256,13 +266,40 @@ JAVA_TOOL_OPTIONS="-XX:+UseZGC -XX:MaxRAMPercentage=75 -XX:+UnlockExperimentalVM
 4. English-only API responses
 5. JSON structured logging for log aggregation
 
+## Security & Performance Features
+
+### Authentication & Authorization
+- **HTTP Basic Authentication** with configurable credentials
+- **Role-based access control** with admin and user roles
+- **Method-level security** with @PreAuthorize annotations
+- DELETE operations restricted to ROLE_ADMIN users
+- Public endpoints for health checks and API documentation
+
+### Rate Limiting
+- **In-memory rate limiting** using Bucket4j (100 req/min, 20 req/10s per IP)
+- **Client IP extraction** from X-Forwarded-For and X-Real-IP headers  
+- **Rate limit headers** in responses (X-RateLimit-Remaining)
+- **429 Too Many Requests** when limits exceeded
+- Health and admin endpoints excluded from rate limiting
+
+### Caching Strategy
+- **Application-level caching** with Spring Cache and ConcurrentHashMap
+- **Query result caching** for releases list and individual lookups
+- **Cache eviction** on create, update, and delete operations
+- Configurable cache names via environment variables
+- Cache disabled for tests to ensure test isolation
+
+### Development Tools
+- **Spring Boot DevTools** for automatic application reload during development
+- **Externalized configuration** following 12-factor app principles
+- **Comprehensive test coverage** (54 tests: 26 unit + 29 integration)
+
 ## Known Limitations
 
-1. No authentication/authorization layer
-2. No rate limiting implementation
-3. No caching strategy
-4. Single database instance
-5. No audit logging for compliance
+1. Single database instance (no read replicas)
+2. No audit logging for compliance tracking  
+3. In-memory rate limiting (not distributed across instances)
+4. Basic authentication only (no OAuth2/JWT support)
 
 ## Future Improvements
 
@@ -285,15 +322,21 @@ JAVA_TOOL_OPTIONS="-XX:+UseZGC -XX:MaxRAMPercentage=75 -XX:+UnlockExperimentalVM
 
 ### Production Readiness
 
-**Security**
-- OAuth2 resource server with JWT validation
-- Role-based access control (RBAC)
-- API rate limiting with Redis-backed storage
+**Enhanced Security**
+- OAuth2 resource server with JWT validation (upgrade from Basic Auth)
+- Enhanced RBAC with fine-grained permissions
+- Redis-backed distributed rate limiting (upgrade from in-memory)
+- Audit logging with Spring Data Envers for compliance tracking
 
-**Scalability**
+**Database Scaling**
+- Read replica configuration for query load distribution  
+- Database connection pooling with PgBouncer for high-transaction workloads
+- Distributed caching with Redis (upgrade from in-memory caching)
+- Database partitioning for large datasets
+
+**Infrastructure**
 - Kubernetes manifests with HPA (Horizontal Pod Autoscaler)
-- Read replica database configuration
-- Redis caching layer for frequently accessed data
+- Load balancing with session affinity for rate limiting consistency
 
 **Resilience**
 - Circuit breaker pattern with Resilience4j
