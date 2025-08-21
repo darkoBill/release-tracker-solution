@@ -11,6 +11,8 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
         show_sql: false
+        cache:
+          use_second_level_cache: false # Disable L2 cache for tests
         
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.xml
@@ -25,3 +27,16 @@ logging:
     
 server:
   port: 0
+
+# Test-specific security configuration
+app:
+  security:
+    admin:
+      username: admin
+      password: admin
+    user:
+      username: user
+      password: user
+  cache:
+    cache-names: releases,release-by-id,release-count
+

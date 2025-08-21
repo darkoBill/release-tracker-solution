@@ -48,6 +48,18 @@ spring:
   # 12-Factor: Disposability - graceful shutdown
   lifecycle:
     timeout-per-shutdown-phase: ${SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE:30s}
+
+# Application specific configuration following 12-Factor principles    
+app:
+  security:
+    admin:
+      username: ${ADMIN_USERNAME:admin}
+      password: ${ADMIN_PASSWORD:admin}
+    user:
+      username: ${USER_USERNAME:user}
+      password: ${USER_PASSWORD:user}
+  cache:
+    cache-names: ${CACHE_NAMES:releases,release-by-id,release-count}
     
 management:
   endpoints:
