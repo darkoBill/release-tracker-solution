@@ -1,54 +1,31 @@
 package com.neon.releasetracker.integration;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.neon.releasetracker.domain.enums.ReleaseStatus;
 import com.neon.releasetracker.dto.request.CreateReleaseRequest;
 import com.neon.releasetracker.dto.request.UpdateReleaseRequest;
-import com.neon.releasetracker.repository.ReleaseRepository;
 import io.restassured.RestAssured;
-import io.restassured.http.ContentType;
 import org.junit.jupiter.api.*;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
-import org.springframework.test.context.ActiveProfiles;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.LocalDate;
 import java.util.UUID;
 
-import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Testcontainers
-@ActiveProfiles("test")
-@Import(TestcontainersConfiguration.class)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-class ReleaseControllerIntegrationTest {
-    
-    @LocalServerPort
-    private int port;
-    
-    @Autowired
-    private ObjectMapper objectMapper;
-    
-    @Autowired
-    private ReleaseRepository releaseRepository;
+class ReleaseControllerIntegrationTest extends BaseIntegrationTest {
     
     private static UUID createdReleaseId;
     
     @BeforeEach
     void setUp() {
-        RestAssured.port = port;
+        super.setUpBase();
         RestAssured.basePath = "/api/releases";
     }
     
     @AfterEach
     void tearDown() {
-        releaseRepository.deleteAll();
+        super.tearDownBase();
     }
     
     @Test
@@ -63,8 +40,7 @@ class ReleaseControllerIntegrationTest {
         );
         
         createdReleaseId = UUID.fromString(
-            given()
-                .contentType(ContentType.JSON)
+            asAdminWithJson()
                 .body(objectMapper.writeValueAsString(request))
             .when()
                 .post()
@@ -90,8 +66,8 @@ class ReleaseControllerIntegrationTest {
             LocalDate.now().plusDays(60)
         );
         
-        given()
-            .contentType(ContentType.JSON)
+        asAdmin()
+            .contentType("application/json")
             .body(objectMapper.writeValueAsString(request1))
             .post()
             .then()
@@ -104,8 +80,8 @@ class ReleaseControllerIntegrationTest {
             LocalDate.now().plusDays(90)
         );
         
-        given()
-            .contentType(ContentType.JSON)
+        asAdmin()
+            .contentType("application/json")
             .body(objectMapper.writeValueAsString(request2))
         .when()
             .post()
@@ -128,8 +104,8 @@ class ReleaseControllerIntegrationTest {
             }
             """;
         
-        given()
-            .contentType(ContentType.JSON)
+        asAdmin()
+            .contentType("application/json")
             .body(invalidRequest)
         .when()
             .post()
@@ -154,13 +130,12 @@ class ReleaseControllerIntegrationTest {
                 LocalDate.now().plusDays(i * 10)
             );
             
-            given()
-                .contentType(ContentType.JSON)
+            asAdminWithJson()
                 .body(objectMapper.writeValueAsString(request))
                 .post();
         }
         
-        given()
+        asAdmin()
             .queryParam("page", 0)
             .queryParam("size", 3)
             .queryParam("sort", "name,asc")
@@ -196,10 +171,10 @@ class ReleaseControllerIntegrationTest {
             LocalDate.now().plusDays(20)
         );
         
-        given().contentType(ContentType.JSON).body(objectMapper.writeValueAsString(created)).post();
-        given().contentType(ContentType.JSON).body(objectMapper.writeValueAsString(inDev)).post();
+        asAdminWithJson().body(objectMapper.writeValueAsString(created)).post();
+        asAdminWithJson().body(objectMapper.writeValueAsString(inDev)).post();
         
-        given()
+        asAdmin()
             .queryParam("status", "IN_DEVELOPMENT")
         .when()
             .get()
@@ -237,11 +212,11 @@ class ReleaseControllerIntegrationTest {
             baseDate.plusDays(30)
         );
         
-        given().contentType(ContentType.JSON).body(objectMapper.writeValueAsString(early)).post();
-        given().contentType(ContentType.JSON).body(objectMapper.writeValueAsString(middle)).post();
-        given().contentType(ContentType.JSON).body(objectMapper.writeValueAsString(late)).post();
+        asAdminWithJson().body(objectMapper.writeValueAsString(early)).post();
+        asAdminWithJson().body(objectMapper.writeValueAsString(middle)).post();
+        asAdminWithJson().body(objectMapper.writeValueAsString(late)).post();
         
-        given()
+        asAdmin()
             .queryParam("fromDate", baseDate.plusDays(15).toString())
             .queryParam("toDate", baseDate.plusDays(25).toString())
         .when()
@@ -277,11 +252,11 @@ class ReleaseControllerIntegrationTest {
             LocalDate.now().plusDays(30)
         );
         
-        given().contentType(ContentType.JSON).body(objectMapper.writeValueAsString(alpha)).post();
-        given().contentType(ContentType.JSON).body(objectMapper.writeValueAsString(beta)).post();
-        given().contentType(ContentType.JSON).body(objectMapper.writeValueAsString(production)).post();
+        asAdminWithJson().body(objectMapper.writeValueAsString(alpha)).post();
+        asAdminWithJson().body(objectMapper.writeValueAsString(beta)).post();
+        asAdminWithJson().body(objectMapper.writeValueAsString(production)).post();
         
-        given()
+        asAdmin()
             .queryParam("q", "alpha")
         .when()
             .get()
@@ -302,13 +277,12 @@ class ReleaseControllerIntegrationTest {
             LocalDate.now().plusDays(15)
         );
         
-        String id = given()
-            .contentType(ContentType.JSON)
+        String id = asAdminWithJson()
             .body(objectMapper.writeValueAsString(request))
             .post()
             .jsonPath().getString("data.id");
         
-        given()
+        asAdmin()
         .when()
             .get("/{id}", id)
         .then()
@@ -324,7 +298,7 @@ class ReleaseControllerIntegrationTest {
     void getReleaseById_NonExistingId_Returns404() {
         UUID nonExistingId = UUID.randomUUID();
         
-        given()
+        asAdmin()
         .when()
             .get("/{id}", nonExistingId)
         .then()
@@ -344,8 +318,7 @@ class ReleaseControllerIntegrationTest {
             LocalDate.now().plusDays(30)
         );
         
-        String id = given()
-            .contentType(ContentType.JSON)
+        String id = asAdminWithJson()
             .body(objectMapper.writeValueAsString(createRequest))
             .post()
             .jsonPath().getString("data.id");
@@ -358,8 +331,8 @@ class ReleaseControllerIntegrationTest {
             LocalDate.now().plusDays(45)
         );
         
-        given()
-            .contentType(ContentType.JSON)
+        asAdmin()
+            .contentType("application/json")
             .body(objectMapper.writeValueAsString(updateRequest))
         .when()
             .put("/{id}", id)
@@ -382,8 +355,7 @@ class ReleaseControllerIntegrationTest {
             LocalDate.now().plusDays(30)
         );
         
-        String id = given()
-            .contentType(ContentType.JSON)
+        String id = asAdminWithJson()
             .body(objectMapper.writeValueAsString(createRequest))
             .post()
             .jsonPath().getString("data.id");
@@ -397,8 +369,8 @@ class ReleaseControllerIntegrationTest {
             LocalDate.now().plusDays(45)
         );
         
-        given()
-            .contentType(ContentType.JSON)
+        asAdmin()
+            .contentType("application/json")
             .body(objectMapper.writeValueAsString(updateRequest))
         .when()
             .put("/{id}", id)
@@ -422,8 +394,8 @@ class ReleaseControllerIntegrationTest {
             LocalDate.now().plusDays(45)
         );
         
-        given()
-            .contentType(ContentType.JSON)
+        asAdmin()
+            .contentType("application/json")
             .body(objectMapper.writeValueAsString(updateRequest))
         .when()
             .put("/{id}", nonExistingId)
@@ -443,19 +415,18 @@ class ReleaseControllerIntegrationTest {
             LocalDate.now().plusDays(10)
         );
         
-        String id = given()
-            .contentType(ContentType.JSON)
+        String id = asAdminWithJson()
             .body(objectMapper.writeValueAsString(request))
             .post()
             .jsonPath().getString("data.id");
         
-        given()
+        asAdmin()
         .when()
             .delete("/{id}", id)
         .then()
             .statusCode(HttpStatus.NO_CONTENT.value());
         
-        given()
+        asAdmin()
         .when()
             .get("/{id}", id)
         .then()
@@ -468,13 +439,13 @@ class ReleaseControllerIntegrationTest {
     void deleteRelease_NonExistingId_Returns204() {
         UUID nonExistingId = UUID.randomUUID();
         
-        given()
+        asAdmin()
         .when()
             .delete("/{id}", nonExistingId)
         .then()
             .statusCode(HttpStatus.NO_CONTENT.value());
         
-        given()
+        asAdmin()
         .when()
             .delete("/{id}", nonExistingId)
         .then()
