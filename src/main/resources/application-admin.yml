@@ -1,0 +1,19 @@
+spring:
+  main:
+    banner-mode: "off"
+    web-application-type: none
+    
+  liquibase:
+    enabled: true
+    
+logging:
+  level:
+    root: INFO
+    com.neon.releasetracker: INFO
+    liquibase: INFO
+  pattern:
+    console: '{"timestamp":"%d{ISO8601}","level":"%level","logger":"%logger","message":"%msg","admin-task":true}%n'
+
+management:
+  endpoints:
+    enabled-by-default: false

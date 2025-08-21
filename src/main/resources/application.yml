@@ -1,0 +1,98 @@
+spring:
+  application:
+    name: release-tracker
+    
+  threads:
+    virtual:
+      enabled: true
+      
+  # 12-Factor: Backing services as resources
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/releases}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 30
+      minimum-idle: 10
+      idle-timeout: 30000
+      max-lifetime: 600000
+      connection-timeout: 2000
+      leak-detection-threshold: 5000
+      pool-name: ReleaseTrackerPool
+      
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: false
+        show_sql: false
+        jdbc:
+          batch_size: 20
+          batch_versioned_data: true
+        order_inserts: true
+        order_updates: true
+        
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+    enabled: true
+    
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+    default-property-inclusion: non_null
+  
+  # 12-Factor: Disposability - graceful shutdown
+  lifecycle:
+    timeout-per-shutdown-phase: ${SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE:30s}
+    
+management:
+  endpoints:
+    web:
+      exposure:
+        include: ${MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE:health,info,metrics}
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      
+logging:
+  level:
+    root: ${LOGGING_LEVEL_ROOT:INFO}
+    com.neon.releasetracker: ${LOGGING_LEVEL_RELEASETRACKER:DEBUG}
+    org.springframework.web: INFO
+    org.hibernate.SQL: ${LOGGING_LEVEL_SQL:INFO}
+    org.hibernate.type.descriptor.sql.BasicBinder: ${LOGGING_LEVEL_SQL_BINDING:INFO}
+  # 12-Factor: Logs as event streams (JSON to stdout)
+  pattern:
+    console: '{"timestamp":"%d{ISO8601}","level":"%level","logger":"%logger","message":"%msg","thread":"%thread","traceId":"%X{traceId:-}","app":"${spring.application.name}","version":"@project.version@"}%n'
+    
+server:
+  # 12-Factor: Port binding
+  port: ${PORT:8080}
+  # 12-Factor: Disposability
+  shutdown: ${SERVER_SHUTDOWN:graceful}
+  error:
+    include-message: always
+    include-binding-errors: always
+    include-stacktrace: on_param
+    include-exception: false
+    
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+    operations-sorter: alpha
+    tags-sorter: alpha
+    display-request-duration: true
+  show-actuator: true
