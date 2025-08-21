@@ -53,7 +53,7 @@ export SPRING_DATASOURCE_PASSWORD=postgres
 ./gradlew bootRun
 ```
 
-## 📋 Prerequisites
+## Prerequisites
 
 ### Required Software
 - **Java 21** (OpenJDK recommended)
@@ -75,7 +75,7 @@ docker --version
 docker compose version
 ```
 
-## 🔍 Verification Steps
+## Verification Steps
 
 After starting the application, verify it's working:
 
@@ -105,7 +105,7 @@ curl http://localhost:8080/api/releases
 - **Swagger UI**: http://localhost:8080/swagger-ui.html
 - **API Docs**: http://localhost:8080/api-docs
 
-## 🐛 Troubleshooting
+## Troubleshooting
 
 ### Common Issues
 
@@ -146,7 +146,7 @@ Both scripts provide detailed help:
 ./scripts/start-docker.sh --help
 ```
 
-##  Configuration
+## Configuration
 
 ### Environment Variables
 Key variables that can be customized:
@@ -175,7 +175,7 @@ APP_PORT="8080"         # Change application port
 DB_NAME="releases"      # Change database name
 ```
 
-##  Monitoring & Logs
+## Monitoring & Logs
 
 ### Application Logs
 **Local setup:**
@@ -211,7 +211,7 @@ docker compose exec app ls -la /tmp/*.hprof
 - **Info**: http://localhost:8080/actuator/info  
 - **Metrics**: http://localhost:8080/actuator/metrics
 
-## 🏁 Cleanup
+## Cleanup
 
 ### Stop Services
 **Local setup:**
@@ -230,7 +230,7 @@ docker compose down
 ./scripts/start-docker.sh --cleanup
 ```
 
-## 💡 Best Practices for Code Reviewers
+## Best Practices for Code Reviewers
 
 1. **Quick Verification**: Use `./scripts/start-local.sh` for fastest startup
 2. **Test API**: Use Swagger UI at http://localhost:8080/swagger-ui.html
@@ -238,7 +238,7 @@ docker compose down
 4. **Performance**: Docker setup demonstrates production JVM tuning
 5. **Cleanup**: Always run cleanup commands when done testing
 
-## 📞 Getting Help
+## Getting Help
 
 If you encounter issues:
 
